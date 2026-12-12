@@ -1,0 +1,19 @@
+# docker compose up --build -d      then open http://localhost:8000
+services:
+  quintic:
+    build: .
+    image: quintic-solver:latest
+    ports:
+      - "${QUINTIC_PORT:-8000}:8000"
+    environment:
+      WEB_CONCURRENCY: "3"            # worker processes; one request each
+      QUINTIC_SOLVE_TIMEOUT: "20"     # seconds allowed per solve
+      QUINTIC_PROVE_TIMEOUT: "90"     # seconds allowed for the optional exact proof
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polynomial Solver: solvable by radicals?</title>
+  <meta name="description" content="Decide whether a quintic polynomial is solvable by radicals and get an exact formula for its roots.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5fbf'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-style='italic' text-anchor='middle' fill='white'%3Ex%3C/text%3E%3Ctext x='24' y='13' font-family='Georgia,serif' font-size='10' text-anchor='middle' fill='white'%3E5%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{KATEX}}/katex.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="{{KATEX}}/katex.min.js"></script>
+  <script defer src="/static/parser.js"></script>
+  <script defer src="/static/app.js"></script>
+  <script defer src="/static/symmetry.js"></script>
+  <script defer src="/static/explore.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <p class="eyebrow">Galois theory, computed</p>
+    <h1>Can this equation be solved by radicals?</h1>
+    <p class="lede">Type a polynomial. Up to degree ten the solver finds its Galois group, proves the verdict, and
+      writes out the exact roots: in radicals when a formula exists, and in other exact forms when it does not.
+      From degree 11 to 60 it gives a proven verdict whenever a general argument decides the question.</p>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" data-view="solve" aria-selected="true">Solve</button>
+      <button class="tab" role="tab" data-view="generate" aria-selected="false">Generate</button>
+      <button class="tab" role="tab" data-view="search" aria-selected="false">Search</button>
+    </nav>
+  </header>
+
+  <main>
+   <div id="view-solve" class="view">
+    <section class="card" aria-labelledby="input-title">
+      <h2 id="input-title" class="visually-hidden">Polynomial</h2>
+      <form id="form" novalidate>
+        <label class="poly-label" for="poly">Polynomial equation</label>
+        <div class="poly-row">
+          <input id="poly" name="poly" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="x^5 - 5x + 12" value="x^5 + 15x + 12" aria-describedby="poly-hint">
+          <button id="solve" class="primary" type="submit">
+            <span class="spinner" aria-hidden="true"></span><span class="label">Solve</span>
+          </button>
+        </div>
+        <p id="poly-hint" class="hint">Write it the way you would on paper: <code>x^5 - 5x + 12</code>, <code>2x^3 = 3/4 x - 1</code>,
+          <code>(x^2 + 1)(x^3 - 2)</code>. Degrees 1 to 60 (complete up to 10), rational coefficients.</p>
+        <div id="detected" class="detected" aria-live="polite"></div>
+        <div id="options" class="options" role="group" aria-label="Sections to show"></div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </form>
+
+      <div class="examples">
+        <span class="examples-title">Try</span>
+        <div class="examples-body">
+          <div id="example-degrees" class="segmented" role="group" aria-label="Degree of the examples"></div>
+          <div id="examples" class="chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" class="result" hidden aria-live="polite"></section>
+   </div>
+
+   <div id="view-generate" class="view" hidden>
+    <section class="card">
+      <h2 class="section-title">Solvable polynomial generator</h2>
+      <p class="prose">Pick a degree and a family whose members are solvable by construction, then move the
+        parameters. Each polynomial is re-checked by the solver as you go.</p>
+      <div id="gen-degree" class="segmented degree-switch" role="group" aria-label="Degree"></div>
+      <div id="families" class="segmented" role="group" aria-label="Family"></div>
+      <div id="family-body" class="family"></div>
+    </section>
+   </div>
+
+   <div id="view-search" class="view" hidden>
+    <section class="card">
+      <h2 class="section-title">Search classified polynomials</h2>
+      <div id="search-degree" class="segmented degree-switch" role="group" aria-label="Degree"></div>
+      <p class="prose" id="search-intro"></p>
+      <div class="chips" id="presets"></div>
+      <form id="filters" class="filters">
+        <label>Galois group
+          <select name="group"></select>
+        </label>
+        <label>Real roots
+          <select name="real"></select>
+        </label>
+        <label><span id="extra-label">Radical form</span>
+          <select name="extra"></select>
+        </label>
+        <label>Sort by
+          <select name="sort">
+            <option value="height">Smallest coefficients</option>
+            <option value="simple">Simplest radicals</option>
+            <option value="complex">Most complicated radicals</option>
+          </select>
+        </label>
+        <label class="range">Largest |coefficient| <output id="maxh-out">10</output>
+          <input type="range" name="maxh" min="1" max="10" value="10">
+        </label>
+        <label class="check" id="extras-wrap" hidden><input type="checkbox" name="extras" checked>
+          <span>Include family members with larger coefficients</span></label>
+        <button class="ghost wide" type="button" id="random-match">Random match</button>
+      </form>
+      <p id="search-count" class="hint" aria-live="polite"></p>
+      <div id="search-results" class="poly-grid"></div>
+      <button class="ghost wide" type="button" id="search-more" hidden>Show more</button>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">How common is each Galois group?</h2>
+      <p class="prose" id="stats-intro"></p>
+      <div class="table-scroll"><table id="stats" class="data"></table></div>
+      <h3 id="group-table-title" hidden></h3>
+      <div class="table-scroll"><table id="group-table" class="data"></table></div>
+    </section>
+   </div>
+  </main>
+
+  <footer class="footnotes">
+    <h2>How it works</h2>
+    <p>An irreducible quintic is solvable by radicals exactly when its Galois group is C<sub>5</sub>, D<sub>5</sub> or
+      F<sub>20</sub>. This is decided with the sextic resolvent of Dummit; the roots are then built from
+      Lagrange resolvents and simplified. An irreducible sextic is solvable exactly when it splits into two cubics
+      over a quadratic field or into three quadratics over a cubic field; the splitting is found with resolvents,
+      verified exactly, and solved with Cardano's formula. An irreducible septic is solvable exactly when its
+      group lies in the affine group F<sub>42</sub>, which a resolvent of degree 120 decides; its roots are again
+      built from Lagrange resolvents. For an irreducible octic the Galois group is identified among the 50 transitive
+      groups of degree 8 by descending through their subgroup lattice with resolvents (Stauduhar's method); 45 of the
+      50 are solvable, and the roots then come from quartics and quadratics over a subfield, or, for the two primitive
+      solvable groups, from square roots of the roots of a solvable septic. Nonics are handled the same way with the 34
+      transitive groups of degree 9: 30 are solvable, and the roots come from cubics over a cubic field, or, for the
+      seven primitive solvable groups, from Lagrange resolvents for the nine translations of a plane over the field
+      with three elements. Decics use the 45 transitive groups of degree 10: 24 are solvable, and the roots come from
+      quadratics over a solvable quintic field, or from two quintics over a quadratic field solved with Lagrange
+      resolvents. Above degree 10 there is no table of groups: the verdict comes from shapes that are solvable by
+      construction (pure and De Moivre equations, cyclotomic polynomials, compositions, reciprocal polynomials),
+      from cycle types with Jordan's theorem and Galois's description of primitive solvable groups, and, in prime
+      degree, from Burnside's theorem. When none of these applies the answer is reported as undecided.
+      Proofs use Eisenstein's criterion,
+      Dedekind's theorem on reduction modulo primes, and Sturm's theorem, each checked for the polynomial entered.</p>
+    <ol>
+      <li>D. S. Dummit, <cite>Solving solvable quintics</cite>, Math. Comp. 57 (1991), 387–401.</li>
+      <li>D. Lazard, <cite>Solving quintics by radicals</cite>, in The Legacy of Niels Henrik Abel, Springer, 2004.</li>
+      <li>B. K. Spearman, K. S. Williams, <cite>Characterization of solvable quintics x<sup>5</sup> + ax + b</cite>, Amer. Math. Monthly 101 (1994).</li>
+      <li>R. P. Stauduhar, <cite>The determination of Galois groups</cite>, Math. Comp. 27 (1973), 981–996.</li>
+      <li>J. H. Conway, A. Hulpke, J. McKay, <cite>On transitive permutation groups</cite>, LMS J. Comput. Math. 1 (1998), 1–8.</li>
+    </ol>
+  </footer>
+
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
+</body>
+</html>

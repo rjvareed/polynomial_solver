@@ -1,0 +1,4 @@
+Flask==3.1.3
+gunicorn==27.0.1
+mpmath==1.3.0
+sympy==1.14.0

@@ -1,0 +1,12 @@
+.venv
+.git
+.claude
+.pytest_cache
+__pycache__
+*.pyc
+test_*.py
+requirements-dev.txt
+README.md
+static/vendor
+build_database.py
+test_parser.js
